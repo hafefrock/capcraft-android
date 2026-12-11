@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+workspace = "../../../RUST"
 description = "Rendering a timeline to a file, and one true frame of it to a monitor. The engine's ownership of what the pixels mean."
 
 [features]
@@ -15,7 +16,7 @@ gpu = []
 concat-core.workspace = true
 concat-media.workspace = true
 concat-render.workspace = true
-concat-project = { path = "../concat-project" }
+concat-project.workspace = true
 concat-effects.workspace = true
 # Masks for cutouts: read from the project's cache and applied to a decoded
 # frame before it is placed. Reading only; the host finds them.
