@@ -65,6 +65,23 @@ jobs:
           -p concat-core -p concat-project -p concat-vision -p concat-effects -p concat-render --
           --skip the_model_loads_and_answers_a_mask_of_its_size
           --skip the_person_model_works_at_the_pictures_shape
+      - name: Compile-check engine crates for Android
+        # concat-export links concat-media (FFmpeg 7+), which the runner has
+        # only as the Android build above, so it is compiled for each ABI
+        # here, in one invocation with concat-android so features unify and
+        # the artifacts built above are reused.
+        shell: bash
+        run: |
+          cd RUST
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          for pair in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi; do
+            abi="${pair%%:*}"
+            target="${pair##*:}"
+            FFMPEG_DIR="$PWD/vendor/ffmpeg/$target" \
+            SHERPA_ONNX_LIB_DIR="$PWD/vendor/sherpa-onnx/jniLibs/$abi" \
+              cargo ndk -t "$abi" --platform 29 build --release \
+              -p concat-android -p concat-export
+          done
       - name: Create ephemeral debug keystore
         run: keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=CapCraft,C=US"
       - name: Build Android debug APK
