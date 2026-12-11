@@ -9,6 +9,7 @@ members = [
     # Engine crates that still live in ../src; each points back here with
     # `package.workspace` so they build as members of this workspace.
     "../src/crates/concat-effects",
+    "../src/crates/concat-render",
 ]
 
 [workspace.package]
@@ -23,9 +24,13 @@ concat-project = { path = "crates/concat-project" }
 concat-vision = { path = "crates/concat-vision" }
 concat-media = { path = "crates/concat-media" }
 concat-effects = { path = "../src/crates/concat-effects" }
+concat-render = { path = "../src/crates/concat-render" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 thiserror = "2"
+# The GPU compositor behind concat-render.
+wgpu = "30"
+pollster = "0.4"
 schemars = "1"
 # API 27 matches the bundled ONNX Runtime 1.27.1. load-dynamic avoids
 # downloading/copying another runtime: Android loads the already-packaged .so.

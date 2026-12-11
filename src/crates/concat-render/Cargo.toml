@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+workspace = "../../../RUST"
 description = "Turning a timeline plus a timestamp into one finished frame."
 
 [features]
