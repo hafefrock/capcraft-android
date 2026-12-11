@@ -48,13 +48,13 @@ Jembatan JNI di Kotlin (`app/src/main/java/io/github/artcraftandroid/capcraft/co
 
 ## 1. Tahap 1 — Build Rust Penuh di GitHub (Tanpa Upload `.so` Manual)
 
-**Status: selesai.** Workspace yang di-build ada di **`RUST/`** (5 crate: `concat-core`, `concat-project`, `concat-vision`, `concat-media`, `concat-android`). Folder **`src/`** menyimpan 9 crate engine yang lebih lengkap (`concat-project`, `concat-effects`, `concat-media`, `concat-vision`, `concat-speech`, `concat-render`, `concat-export`, `concat-text`, `concat-host`), tetapi `src/` **belum bisa di-build**: tidak ada `src/Cargo.toml`, `concat-core`, maupun `concat-android` di sana, dan `concat-effects` tidak punya `Cargo.toml`.
+**Status: selesai.** Workspace yang di-build ada di **`RUST/`** (5 crate di dalam foldernya: `concat-core`, `concat-project`, `concat-vision`, `concat-media`, `concat-android`, ditambah anggota dari `src/` yang sudah dimasukkan satu per satu: sekarang `concat-effects`). Folder **`src/`** menyimpan 9 crate engine yang lebih lengkap (`concat-project`, `concat-effects`, `concat-media`, `concat-vision`, `concat-speech`, `concat-render`, `concat-export`, `concat-text`, `concat-host`). Sisanya belum bisa di-build: tidak ada `src/Cargo.toml`, `concat-core`, maupun `concat-android` di sana.
 
 - [x] **Workspace root `RUST/Cargo.toml` + `RUST/Cargo.lock`**: `resolver = "3"`, edition 2024, `[workspace.dependencies]` (termasuk `ort` `load-dynamic`), dan `[profile.release]` mobile (`opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `panic = "abort"`, `strip = "symbols"`).
 - [x] **`concat-core` dan `concat-android`** ada di `RUST/crates/`; `concat-android` menghasilkan `libconcat_android.so` dengan 12 simbol JNI.
 - [x] **Dukungan ABI 32-bit `armeabi-v7a` (Redmi A3)**: `armv7-linux-androideabi` ada di workflow, dan `RUST/build-android.sh` membangun FFmpeg statis untuk kedua target.
-- [x] **Workflow otomatis `.github/workflows/android-rust.yml`**: Rust 1.93.1 + NDK 27.2.12479018, ambil Sherpa-ONNX (`RUST/fetch-sherpa-android.sh`), build kedua ABI (`RUST/build-android.sh`), verifikasi simbol JNI, `cargo test` untuk `concat-core`/`concat-project`/`concat-vision`, build `:app:assembleDebug`, cek 4 library ada di APK untuk kedua ABI dan tanpa `x86_64`, lalu upload artifact `capcraft-android-rust-debug`.
-- [x] **Run Actions terbaru hijau** (dikonfirmasi pengguna setelah commit `5a07374`, 2026-12-11).
+- [x] **Workflow otomatis `.github/workflows/android-rust.yml`**: Rust 1.93.1 + NDK 27.2.12479018, ambil Sherpa-ONNX (`RUST/fetch-sherpa-android.sh`), build kedua ABI (`RUST/build-android.sh`), verifikasi simbol JNI, `cargo test` untuk `concat-core`/`concat-project`/`concat-vision`/`concat-effects`, build `:app:assembleDebug`, cek 4 library ada di APK untuk kedua ABI dan tanpa `x86_64`, lalu upload artifact `capcraft-android-rust-debug`.
+- [x] **Run Actions terbaru hijau** (dikonfirmasi pengguna setelah commit `5a07374`, 2026-12-11; dan lagi di PR #1 setelah `concat-effects` masuk).
 - [x] **Verifikasi `nm` di workflow mencakup seluruh 12 simbol JNI** (commit `5a07374`, run hijau).
 
 > **Catatan penting `jniLibs`:** pastikan hanya ada **satu versi `libc++_shared.so` per ABI** di `app/src/main/jniLibs/<abi>/` agar task Gradle `mergeDebugJniLibFolders` tidak bentrok.
@@ -65,11 +65,11 @@ Jembatan JNI di Kotlin (`app/src/main/java/io/github/artcraftandroid/capcraft/co
 
 Saat ini Kotlin masih merender preview/export melalui `GpuSceneRenderer.kt` dan `FrameCompositor.kt`. Kompositor `wgpu` (Vulkan) ada di `src/crates/concat-render` dan `concat-export`, tetapi **belum masuk workspace `RUST/`**.
 
-- [ ] **Prasyarat: masukkan crate engine dari `src/` ke workspace `RUST/`**, satu crate per commit, dan pastikan tiap crate lulus `cargo check` di Actions. Urutan dependensi (dari `src/Cargo.lock`):
-  - [ ] `concat-effects` (butuh `Cargo.toml` baru: `concat-core`, `concat-project`, `naga`, `serde`, `thiserror`, `toml`)
-  - [ ] `concat-render` (butuh `wgpu`, `pollster`, `half`, `concat-vision`, `concat-effects`)
+- [ ] **Prasyarat: masukkan crate engine dari `src/` ke workspace `RUST/`**, satu crate per PR, dan pastikan tiap crate lulus `cargo test`/`cargo check` di Actions. Caranya: kode tetap di `src/crates/<crate>` (tidak disalin), lalu `RUST/Cargo.toml` menambah `../src/crates/<crate>` ke `members` dan `[workspace.dependencies]`, dan manifest crate diberi `workspace = "../../../RUST"` di `[package]`. **Sebelum tiap crate, cek riwayat git untuk file yang terhapus oleh commit `064f725`** (`Cargo.toml`, `build.rs`, folder aset) dan pulihkan dari sana. Urutan dependensi (dari `src/Cargo.lock`):
+  - [x] `concat-effects` (PR #1, merge `c7b92d7`): `Cargo.toml` dipulihkan dari `1c029a8`, `build.rs` dari `64f381a^`, dan folder `packages/` (128 paket `concat.*` + 122 paket `capcraft.*`) dari `c2428d3`. `cargo test -p concat-effects` ikut di workflow dan run hijau.
+  - [ ] `concat-render` (butuh `wgpu` 30, `pollster` 0.4, `half` 2, `concat-vision`, `concat-effects`)
   - [ ] `concat-export`
-  - [ ] `concat-text` (16 MB berisi font; dipindah lewat git, bukan API GitHub)
+  - [ ] `concat-text` (16 MB berisi font; kode tetap di `src/`, tidak disalin)
   - [ ] `concat-speech`, `concat-host`
 - [ ] **Zero-Copy Preview via `ANativeWindow` / `Surface`**
   - Ekspor handle surface Android (`ANativeWindow_fromSurface`) dari `SurfaceView` / `TextureView` ke `wgpu` di `concat-render`.
@@ -102,7 +102,7 @@ Saat ini Kotlin masih merender preview/export melalui `GpuSceneRenderer.kt` dan 
 
 ## 4. Tahap 4 — Memperbanyak Animasi Teks, Efek Visual, Transisi, & Aset Modular
 
-Arsitektur `concat-effects` dan `concat-text` (di `src/`) disiapkan agar konten kreatif bisa ditambah terus tanpa membongkar mesin inti. Semua item di tahap ini bergantung pada prasyarat Tahap 2 (crate masuk workspace `RUST/`).
+Arsitektur `concat-effects` dan `concat-text` (di `src/`) disiapkan agar konten kreatif bisa ditambah terus tanpa membongkar mesin inti. `concat-effects` sudah masuk workspace `RUST/`; item yang butuh `concat-text`/`concat-render` menunggu prasyarat Tahap 2.
 
 ### A. Memperbanyak Efek & Transisi (`concat-effects/src/catalogue.rs` + `shader.rs`)
 - [ ] **Tambah Paket Shader WGSL Baru**:
