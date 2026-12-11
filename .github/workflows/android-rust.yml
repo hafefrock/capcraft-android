@@ -62,7 +62,7 @@ jobs:
         # Both are compiled for Android above; platform-independent logic runs here.
         run: >-
           cargo test --manifest-path RUST/Cargo.toml
-          -p concat-core -p concat-project -p concat-vision --
+          -p concat-core -p concat-project -p concat-vision -p concat-effects --
           --skip the_model_loads_and_answers_a_mask_of_its_size
           --skip the_person_model_works_at_the_pictures_shape
       - name: Create ephemeral debug keystore
