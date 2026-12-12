@@ -14,6 +14,10 @@ concat-core = { path = "../concat-core" }
 concat-project = { path = "../concat-project" }
 concat-vision = { path = "../concat-vision", features = ["infer"] }
 concat-media = { path = "../concat-media", features = ["android-static"] }
+# The engine itself: linked in so its size and loading can be measured before
+# any of it is wired to the app.
+concat-effects.workspace = true
+concat-export.workspace = true
 jni = "0.21.1"
 serde_json.workspace = true
 serde.workspace = true
