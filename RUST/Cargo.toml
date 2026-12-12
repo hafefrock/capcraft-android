@@ -12,6 +12,7 @@ members = [
     "../src/crates/concat-render",
     "../src/crates/concat-export",
     "../src/crates/concat-text",
+    "../src/crates/concat-host",
 ]
 
 [workspace.package]
@@ -29,6 +30,7 @@ concat-effects = { path = "../src/crates/concat-effects" }
 concat-render = { path = "../src/crates/concat-render" }
 concat-export = { path = "../src/crates/concat-export" }
 concat-text = { path = "../src/crates/concat-text" }
+concat-host = { path = "../src/crates/concat-host" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 thiserror = "2"
