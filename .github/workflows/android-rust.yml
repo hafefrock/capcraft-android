@@ -80,7 +80,7 @@ jobs:
             FFMPEG_DIR="$PWD/vendor/ffmpeg/$target" \
             SHERPA_ONNX_LIB_DIR="$PWD/vendor/sherpa-onnx/jniLibs/$abi" \
               cargo ndk -t "$abi" --platform 29 build --release \
-              -p concat-android -p concat-export
+              -p concat-android -p concat-export -p concat-host
           done
       - name: Create ephemeral debug keystore
         run: keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=CapCraft,C=US"
