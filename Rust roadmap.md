@@ -9,7 +9,7 @@ Dokumen ini menjadi panduan menyeluruh dari **build Rust otomatis di GitHub Acti
 
 ## 0. Kondisi Baseline Saat Ini (Sudah Tersambung di Kotlin)
 
-Jembatan JNI di Kotlin (`app/src/main/java/io/github/artcraftandroid/capcraft/core/NativeRustBridge.kt`) memanggil **12 fungsi** dari `libconcat_android.so` untuk `arm64-v8a` & `armeabi-v7a`. Sumber Rust-nya ada di `RUST/crates/concat-android/src/` (`lib.rs` dan `speech.rs`).
+Jembatan JNI di Kotlin (`app/src/main/java/io/github/artcraftandroid/capcraft/core/NativeRustBridge.kt`) memanggil **12 fungsi** dari `libconcat_android.so` untuk `arm64-v8a` & `armeabi-v7a`. Library mengekspor **13 simbol**: yang ke-13, `nativeEngineInfo`, hanya uji penautan mesin dan belum dideklarasikan di Kotlin. Sumber Rust-nya ada di `RUST/crates/concat-android/src/` (`lib.rs` dan `speech.rs`).
 
 | Domain | Simbol JNI di `NativeRustBridge.kt` | Capability ID | Lokasi Pemakaian di Kotlin |
 | :--- | :--- | :--- | :--- |
@@ -37,6 +37,7 @@ Jembatan JNI di Kotlin (`app/src/main/java/io/github/artcraftandroid/capcraft/co
 - [ ] **Tambahan Simbol JNI yang Masih Perlu Dikerjakan**:
   - [x] `nativeEstimateOpticalFlow` (diekspor, masih versi tracker — lihat Tahap 3).
   - [x] `nativeEnhanceFrame` (diekspor dari `concat-vision/enhance.rs`).
+  - [x] `nativeEngineInfo` (diekspor; uji penautan mesin, lihat Tahap 2; belum dideklarasikan di Kotlin).
   - [ ] Ekspor JNI pose/face/retouch.
   - [ ] Ekspor JNI deflicker.
 - [ ] **Opsi Native Performa Tinggi**:
@@ -51,11 +52,11 @@ Jembatan JNI di Kotlin (`app/src/main/java/io/github/artcraftandroid/capcraft/co
 **Status: selesai.** Workspace yang di-build ada di **`RUST/`**: 5 crate di dalam foldernya (`concat-core`, `concat-project`, `concat-vision`, `concat-media`, `concat-android`), ditambah 6 crate engine dari `src/` yang menjadi anggota lewat path (`concat-effects`, `concat-render`, `concat-export`, `concat-text`, `concat-host`, `concat-speech`). Tiga crate lain di `src/` (`concat-project`, `concat-media`, `concat-vision`) adalah salinan identik dari yang ada di `RUST/crates/`; yang dipakai build adalah salinan di `RUST/`. `src/` sendiri tidak punya `Cargo.toml` root dan tidak membutuhkannya.
 
 - [x] **Workspace root `RUST/Cargo.toml` + `RUST/Cargo.lock`**: `resolver = "3"`, edition 2024, `[workspace.dependencies]` (termasuk `ort` `load-dynamic`), dan `[profile.release]` mobile (`opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `panic = "abort"`, `strip = "symbols"`).
-- [x] **`concat-core` dan `concat-android`** ada di `RUST/crates/`; `concat-android` menghasilkan `libconcat_android.so` dengan 12 simbol JNI.
+- [x] **`concat-core` dan `concat-android`** ada di `RUST/crates/`; `concat-android` menghasilkan `libconcat_android.so` dengan 13 simbol JNI.
 - [x] **Dukungan ABI 32-bit `armeabi-v7a` (Redmi A3)**: `armv7-linux-androideabi` ada di workflow, dan `RUST/build-android.sh` membangun FFmpeg statis untuk kedua target.
-- [x] **Workflow otomatis `.github/workflows/android-rust-2job.yml`** (nama workflow "Android Rust bridge"). Job `rust`: Rust 1.93.1 + NDK 27.2.12479018, ambil Sherpa-ONNX (`RUST/fetch-sherpa-android.sh`), build kedua ABI (`RUST/build-android.sh`), verifikasi 12 simbol JNI, `cargo test` untuk `concat-core`/`concat-project`/`concat-vision`/`concat-effects`/`concat-render`/`concat-text`, dan langkah "Compile-check engine crates for Android" (meng-compile `concat-export`, `concat-host`, dan `concat-speech` bersama `concat-android` untuk kedua ABI). Job `apk` (setelah `rust`): mengambil library dari artifact `jni-libs`, build `:app:assembleDebug`, cek 4 library ada di APK untuk kedua ABI dan tanpa `x86_64`, lalu upload artifact `capcraft-android-rust-debug` (APK).
-- [x] **Run Actions terbaru hijau** (dikonfirmasi pengguna setelah commit `5a07374`, 2026-12-11; di PR #1 sampai #6 setelah tiap crate engine masuk; dan di `main` setelah workflow dua job dipasang, 2026-12-12).
-- [x] **Verifikasi `nm` di workflow mencakup seluruh 12 simbol JNI** (commit `5a07374`, run hijau).
+- [x] **Workflow otomatis `.github/workflows/android-rust-2job.yml`** (nama workflow "Android Rust bridge"). Job `rust`: Rust 1.93.1 + NDK 27.2.12479018, ambil Sherpa-ONNX (`RUST/fetch-sherpa-android.sh`), build kedua ABI (`RUST/build-android.sh`), verifikasi 13 simbol JNI, laporan ukuran library native di ringkasan run, `cargo test` untuk `concat-core`/`concat-project`/`concat-vision`/`concat-effects`/`concat-render`/`concat-text`, dan langkah "Compile-check engine crates for Android" (meng-compile `concat-export`, `concat-host`, dan `concat-speech` bersama `concat-android` untuk kedua ABI). Job `apk` (setelah `rust`): mengambil library dari artifact `jni-libs`, build `:app:assembleDebug`, cek 4 library ada di APK untuk kedua ABI dan tanpa `x86_64`, lalu upload artifact `capcraft-android-rust-debug` (APK).
+- [x] **Run Actions terbaru hijau** (dikonfirmasi pengguna setelah commit `5a07374`, 2026-12-11; di PR #1 sampai #7 setelah tiap perubahan; dan di `main` setelah workflow dua job dipasang, 2026-12-12).
+- [x] **Verifikasi `nm` di workflow mencakup seluruh 13 simbol JNI** (12 sejak commit `5a07374`; `nativeEngineInfo` ditambah di PR #7, run hijau).
 - [x] **Workflow dipisah jadi dua job**: `rust` untuk semua push/PR, `apk` hanya untuk push ke `main` dan run manual (commit `ccc537a`; `android-rust.yml` lama dihapus di `a29742d`). Alasan: run PR #6 sempat gagal di Gradle karena plugin `org.jetbrains.kotlin.plugin.compose` 2.3.21 tidak terunduh (gangguan sementara; run ulang hijau). Konsekuensi: masalah yang hanya muncul saat mengemas APK baru terlihat setelah merge ke `main`, bukan di PR.
 
 > **Catatan penting `jniLibs`:** pastikan hanya ada **satu versi `libc++_shared.so` per ABI** di `app/src/main/jniLibs/<abi>/` agar task Gradle `mergeDebugJniLibFolders` tidak bentrok.
@@ -64,7 +65,7 @@ Jembatan JNI di Kotlin (`app/src/main/java/io/github/artcraftandroid/capcraft/co
 
 ## 2. Tahap 2 — Mengaktifkan Pipeline GPU & Export Penuh (`concat-render` + `concat-export`)
 
-Saat ini Kotlin masih merender preview/export melalui `GpuSceneRenderer.kt` dan `FrameCompositor.kt`. Seluruh crate engine (`concat-render` dengan kompositor `wgpu`, `concat-export`, `concat-effects`, `concat-text`, `concat-host`, `concat-speech`) **sudah masuk workspace `RUST/` dan terkompilasi untuk Android**, tetapi belum ada yang dihubungkan ke `concat-android`/JNI.
+Saat ini Kotlin masih merender preview/export melalui `GpuSceneRenderer.kt` dan `FrameCompositor.kt`. Seluruh crate engine (`concat-render` dengan kompositor `wgpu`, `concat-export`, `concat-effects`, `concat-text`, `concat-host`, `concat-speech`) **sudah masuk workspace `RUST/` dan terkompilasi untuk Android**. `concat-effects`, `concat-export`, dan `concat-render` kini juga **tertaut ke dalam `libconcat_android.so`**, tetapi belum ada fungsi mesin yang dipakai aplikasi.
 
 - [x] **Prasyarat: masukkan crate engine dari `src/` ke workspace `RUST/`**, satu crate per PR, dan pastikan tiap crate lulus `cargo test`/`cargo check` di Actions. Caranya: kode tetap di `src/crates/<crate>` (tidak disalin), lalu `RUST/Cargo.toml` menambah `../src/crates/<crate>` ke `members` dan `[workspace.dependencies]`, dan manifest crate diberi `workspace = "../../../RUST"` di `[package]`. Dependensi ke crate lain di manifest harus `.workspace = true`, bukan `path = "../..."` (itu menunjuk salinan duplikat di `src/`). **Sebelum tiap crate, cek riwayat git untuk file yang terhapus oleh commit `064f725`** (`Cargo.toml`, `build.rs`, folder aset) dan pulihkan dari sana. Urutan dependensi (dari `src/Cargo.lock`):
   - [x] `concat-effects` (PR #1, merge `c7b92d7`): `Cargo.toml` dipulihkan dari `1c029a8`, `build.rs` dari `64f381a^`, dan folder `packages/` (128 paket `concat.*` + 122 paket `capcraft.*`) dari `c2428d3`. `cargo test -p concat-effects` ikut di workflow dan run hijau.
@@ -75,12 +76,13 @@ Saat ini Kotlin masih merender preview/export melalui `GpuSceneRenderer.kt` dan 
   - [x] `concat-speech` (PR #6, merge `abde1d9`): file crate identik dengan `c2428d3`. Bergantung pada `concat-host` dan `concat-media`; memakai `whisper-rs` (fitur default, menyatu dengan `concat-android` yang `default-features = false`) dan `sherpa-onnx` `shared`. Terkompilasi untuk kedua ABI lewat compile-check (run hijau, setelah run ulang karena gangguan jaringan di langkah Gradle). Fitur `chatterbox` tetap mati.
 - [ ] **Jalankan tes `concat-export`, `concat-host`, `concat-speech`, dan `concat-media` di CI**: pasang FFmpeg 7+ (header dan library) di runner, atau jalankan di emulator Android. Sampai saat itu keempatnya baru terbukti terkompilasi, belum teruji.
 - [ ] **Uji jalur GPU `concat-render` di CI**: tes GPU melewati diri bila hanya ada adapter perangkat lunak dan `CONCAT_REQUIRE_GPU` tidak diset. Pasang driver Vulkan perangkat lunak (mis. Mesa lavapipe) di runner dan jalankan dengan `CONCAT_REQUIRE_GPU=1`, supaya kompositor `wgpu` benar-benar terbukti jalan.
-- [ ] **Uji kelayakan: `concat-android` menautkan mesin ke dalam `libconcat_android.so`**: `concat-android` bergantung pada `concat-export` (otomatis membawa `concat-render`, `concat-effects`, `concat-text`), dengan satu fungsi JNI baru (mis. `nativeEngineInfo`: versi engine dan jumlah efek di katalog) tanpa mengubah perilaku lain. Ukur pertambahan ukuran library dan APK untuk kedua ABI.
+- [x] **Uji kelayakan: `concat-android` menautkan mesin ke dalam `libconcat_android.so`** (PR #7, merge `289e416`): `concat-android` bergantung pada `concat-effects` dan `concat-export` (membawa `concat-render`/`wgpu`), dengan satu fungsi JNI baru `nativeEngineInfo` (versi engine, jumlah paket efek, dan bukti `concat_export::render` tertaut) yang belum dipanggil siapa pun. Run hijau; simbol terverifikasi di kedua ABI. Ukuran setelah penautan (byte): `arm64-v8a` `libconcat_android.so` 31.438.088, `libonnxruntime.so` 21.684.880, `libsherpa-onnx-c-api.so` 4.456.784, `libc++_shared.so` 1.794.776; `armeabi-v7a` `libconcat_android.so` 23.047.556, `libonnxruntime.so` 15.027.384, `libsherpa-onnx-c-api.so` 3.195.748, `libc++_shared.so` 1.301.936. Catatan: belum ada ukuran sebelum penautan sebagai pembanding; bandingkan ukuran artifact APK run `main` sesudah merge dengan run `main` sebelumnya.
+- [ ] **Hubungkan `nativeEngineInfo` ke Kotlin dan jalankan di HP**: deklarasikan `external fun nativeEngineInfo()` di `NativeRustBridge.kt`, panggil sekali saat aplikasi dimuat dan catat hasilnya di log, untuk membuktikan mesin benar-benar dimuat dan katalog efek terbaca di perangkat (terutama `armeabi-v7a` di Redmi A3).
 - [ ] **Zero-Copy Preview via `ANativeWindow` / `Surface`**
   - Ekspor handle surface Android (`ANativeWindow_fromSurface`) dari `SurfaceView` / `TextureView` ke `wgpu` di `concat-render`.
   - Menghilangkan penyalinan `ByteArray` RGBA bolak-balik lewat JNI sehingga preview timeline 1080p/4K, LUT `.cube`, blend mode, dan transisi shader berjalan di GPU.
 - [ ] **Export Penuh di Rust (`concat-export` + `concat-media/encode.rs`)**
-  - Pakai `concat-export` (`flatten.rs`, `chains.rs`, `resolve.rs`) + FFmpeg (`--enable-jni --enable-mediacodec`) agar hasil export MP4/GIF identik dengan preview. Saat ini JNI hanya probe dan decode satu frame; transcoding penuh belum diekspor (`!json.contains("media.transcode")` di test). Langkah pertama: `concat-android` bergantung pada `concat-export` dan mengekspor simbol JNI untuk export.
+  - Pakai `concat-export` (`flatten.rs`, `chains.rs`, `resolve.rs`) + FFmpeg (`--enable-jni --enable-mediacodec`) agar hasil export MP4/GIF identik dengan preview. Saat ini JNI hanya probe dan decode satu frame; transcoding penuh belum diekspor (`!json.contains("media.transcode")` di test). `concat-android` sudah bergantung pada `concat-export` (PR #7); langkah berikutnya: simbol JNI untuk export.
 - [ ] **Smart Prefetch & Disk/RAM Cache (`concat-media/prefetch.rs` & `pool.rs`)**
   - Sambungkan `trimMemory(level)` dari Android (`Models.kt`) ke buffer pool Rust agar HP RAM 3–4 GB (`DeviceTier.CONSTRAINED`) tetap aman dari OOM.
 
@@ -107,7 +109,7 @@ Saat ini Kotlin masih merender preview/export melalui `GpuSceneRenderer.kt` dan 
 
 ## 4. Tahap 4 — Memperbanyak Animasi Teks, Efek Visual, Transisi, & Aset Modular
 
-Arsitektur `concat-effects` dan `concat-text` (di `src/`) disiapkan agar konten kreatif bisa ditambah terus tanpa membongkar mesin inti. Semua crate engine sudah masuk workspace `RUST/`; yang masih ditunggu adalah penghubungannya ke `concat-android`/JNI (Tahap 2).
+Arsitektur `concat-effects` dan `concat-text` (di `src/`) disiapkan agar konten kreatif bisa ditambah terus tanpa membongkar mesin inti. Semua crate engine sudah masuk workspace `RUST/`; `concat-effects` sudah tertaut ke library native, sedangkan `concat-text` menunggu penghubungannya ke `concat-android`/JNI (Tahap 2).
 
 ### A. Memperbanyak Efek & Transisi (`concat-effects/src/catalogue.rs` + `shader.rs`)
 - [ ] **Tambah Paket Shader WGSL Baru**:
