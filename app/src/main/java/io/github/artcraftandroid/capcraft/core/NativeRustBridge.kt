@@ -67,6 +67,7 @@ object NativeRustBridge {
             isAvailable = capsObj?.optBoolean("bridge_ready", true) ?: true
             loadError = null
             PerfLog.i(TAG, "loaded concat_android v$ver caps=$capsSet")
+            probeEngineInBackground()
         } catch (t: Throwable) {
             isAvailable = false
             loadError = t.message ?: t::class.java.simpleName
@@ -76,6 +77,27 @@ object NativeRustBridge {
     }
 
     fun hasCapability(cap: String): Boolean = ensureLoaded() && cap in capabilities
+
+    /**
+     * One-time check, off the calling thread, that the engine crates linked into the
+     * library (effects catalogue, exporter) load on this device. The answer goes to the
+     * debug log, which the app's "Copy debug log" button puts on the clipboard.
+     */
+    private fun probeEngineInBackground() {
+        Thread({
+            val start = System.nanoTime()
+            try {
+                val info = nativeEngineInfo()
+                val ms = (System.nanoTime() - start) / 1_000_000
+                PerfLog.i(TAG, "engine linked: $info in $ms ms")
+            } catch (t: Throwable) {
+                PerfLog.w(TAG, "engine info unavailable: ${t.message}")
+            }
+        }, "capcraft-engine-probe").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+        }.start()
+    }
 
     internal fun probeMediaFfmpeg(path: String): ProbedMedia? {
         if (!hasCapability("media.ffmpeg.probe") || path.isBlank()) return null
@@ -504,6 +526,9 @@ object NativeRustBridge {
 
     @JvmStatic
     private external fun nativeCapabilitiesJson(): String
+
+    @JvmStatic
+    private external fun nativeEngineInfo(): String
 
     @JvmStatic
     private external fun nativeCutoutMask(rgba: ByteArray, width: Int, height: Int): ByteArray
