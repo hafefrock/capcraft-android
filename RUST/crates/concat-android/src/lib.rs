@@ -109,6 +109,33 @@ pub extern "system" fn Java_io_github_artcraftandroid_capcraft_core_NativeRustBr
     }
 }
 
+/// JNI method for `NativeRustBridge.nativeEngineInfo()`.
+///
+/// A link check for the engine crates, not a feature: it reports the engine
+/// version, how many built-in effect packages the catalogue holds, and that
+/// the exporter was linked in. Nothing else in the app calls it yet.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_io_github_artcraftandroid_capcraft_core_NativeRustBridge_nativeEngineInfo(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+) -> jstring {
+    let json = engine_info_json();
+    to_java_string(&mut env, &json)
+}
+
+fn engine_info_json() -> String {
+    let packages = concat_effects::Catalogue::builtin().packages().count();
+    // Taking the address keeps `render` and everything it reaches in the
+    // library, so the size of the whole engine is measured, not just its name.
+    let export_entry = std::hint::black_box(concat_export::render as usize);
+    serde_json::json!({
+        "version": concat_core::EngineInfo::current().version,
+        "effect_packages": packages,
+        "export_linked": export_entry != 0,
+    })
+    .to_string()
+}
+
 /// Runs the bundled selfie-segmentation ONNX model on RGBA pixels and returns
 /// an 8-bit grayscale PNG mask (0=background, 255=foreground).
 #[unsafe(no_mangle)]

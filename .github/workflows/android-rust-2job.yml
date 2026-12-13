@@ -52,13 +52,26 @@ jobs:
               Java_io_github_artcraftandroid_capcraft_core_NativeRustBridge_nativeProbeMedia \
               Java_io_github_artcraftandroid_capcraft_core_NativeRustBridge_nativeDecodeMediaFrame \
               Java_io_github_artcraftandroid_capcraft_core_NativeRustBridge_nativeEnhanceFrame \
-              Java_io_github_artcraftandroid_capcraft_core_NativeRustBridge_nativeEstimateOpticalFlow; do
+              Java_io_github_artcraftandroid_capcraft_core_NativeRustBridge_nativeEstimateOpticalFlow \
+              Java_io_github_artcraftandroid_capcraft_core_NativeRustBridge_nativeEngineInfo; do
               "$nm" -D --defined-only "$library" | grep -Fq "$symbol" || {
                 echo "Missing JNI symbol $symbol in $library" >&2
                 exit 1
               }
             done
           done
+      - name: Report native library sizes
+        shell: bash
+        run: |
+          {
+            echo "### Native library sizes"
+            echo
+            echo '| Library | Bytes |'
+            echo '| --- | ---: |'
+            for f in app/src/main/jniLibs/*/*.so; do
+              echo "| \`${f#app/src/main/jniLibs/}\` | $(stat -c %s "$f") |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify platform-independent Rust crates
         # concat-media requires FFmpeg 8 headers and JNI links Android-only runtimes.
         # Both are compiled for Android above; platform-independent logic runs here.
