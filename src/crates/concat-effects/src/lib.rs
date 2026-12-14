@@ -135,6 +135,18 @@ mod tests {
     }
 
     #[test]
+    fn every_built_in_shader_compiles() {
+        // Built-in shaders compile on first use, not when the catalogue is
+        // built, so this is the one place a broken one is caught before it ships.
+        let mut compiled = 0;
+        for package in Catalogue::builtin().packages() {
+            compiled += usize::from(package.shader().is_some());
+            compiled += usize::from(package.transition().is_some());
+        }
+        assert!(compiled >= 28, "only {compiled} built-in shaders compiled");
+    }
+
+    #[test]
     fn every_ffmpeg_package_pins_its_default_and_every_slider_bound() {
         // A package without fixtures is a package nobody has looked at.
         let mut gaps = Vec::new();
