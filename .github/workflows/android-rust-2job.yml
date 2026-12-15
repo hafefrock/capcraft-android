@@ -6,11 +6,41 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      update_lock:
+        description: "Only regenerate RUST/Cargo.lock and commit it to this branch"
+        type: boolean
+        default: false
 
 jobs:
+  # Manual only: after a dependency change, regenerates the lockfile with the same
+  # toolchain CI uses and commits it to the branch the run was started on.
+  update-lock:
+    if: github.event_name == 'workflow_dispatch' && inputs.update_lock
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.93.1
+      - name: Regenerate RUST/Cargo.lock
+        run: cargo metadata --manifest-path RUST/Cargo.toml --format-version 1 > /dev/null
+      - name: Commit the lockfile
+        run: |
+          if git diff --quiet -- RUST/Cargo.lock; then
+            echo "Cargo.lock already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add RUST/Cargo.lock
+          git commit -m "chore(rust): perbarui RUST/Cargo.lock"
+          git push
+
   # Rust: build the native libraries for both ABIs, run the tests, and prove
   # the engine crates compile for Android. This is what decides a PR.
   rust:
+    if: github.event_name != 'workflow_dispatch' || !inputs.update_lock
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +51,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.93.1
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Check RUST/Cargo.lock is up to date
+        # A dependency change must come with its lockfile, so builds do not drift
+        # between runs. Fix: run this workflow by hand with update_lock ticked.
+        run: cargo metadata --locked --manifest-path RUST/Cargo.toml --format-version 1 > /dev/null
       - uses: android-actions/setup-android@v3
         with:
           packages: ndk;27.2.12479018
