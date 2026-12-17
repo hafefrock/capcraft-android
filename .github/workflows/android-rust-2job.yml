@@ -172,8 +172,11 @@ jobs:
           export LIBCLANG_PATH="$CONDA_PREFIX/lib"
           export BINDGEN_EXTRA_CLANG_ARGS="-I$CONDA_PREFIX/include"
           export LD_LIBRARY_PATH="$CONDA_PREFIX/lib"
+          # With lavapipe installed the GPU tests must really draw: fail, not skip,
+          # if the software adapter is missing.
+          export CONCAT_REQUIRE_GPU=1
           cargo test --manifest-path RUST/Cargo.toml --locked --no-fail-fast \
-            -p concat-media -p concat-export -p concat-host -p concat-speech
+            -p concat-media -p concat-export -p concat-host -p concat-speech -p concat-render
 
   # APK: only on pushes to main and manual runs, not on pull requests.
   apk:
@@ -219,3 +222,4 @@ jobs:
         with:
           name: capcraft-android-rust-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          
