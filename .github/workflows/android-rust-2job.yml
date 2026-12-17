@@ -139,9 +139,45 @@ jobs:
           path: app/src/main/jniLibs
           retention-days: 1
 
+  # Engine tests that need FFmpeg 8 (concat-media, concat-export, concat-host,
+  # concat-speech). The runner has no FFmpeg 7+, so it comes from conda-forge, the
+  # same build these tests pass against locally. Runs in parallel with `rust`.
+  engine-tests:
+    if: github.event_name != 'workflow_dispatch' || !inputs.update_lock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.93.1
+      - name: Install native build tools and a software Vulkan renderer
+        # lavapipe (in mesa-vulkan-drivers) lets the GPU compositor draw on a runner
+        # with no GPU; without it the export/monitor tests that draw cannot run.
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build mesa-vulkan-drivers libvulkan1
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: ffmpeg
+          create-args: >-
+            ffmpeg=8.1.2
+            libclang13
+            clangdev
+            pkg-config
+          condarc: |
+            channels:
+              - conda-forge
+          init-shell: none
+          cache-environment: true
+      - name: Test the crates that link FFmpeg
+        shell: micromamba-shell {0}
+        run: |
+          export PKG_CONFIG_PATH="$CONDA_PREFIX/lib/pkgconfig"
+          export LIBCLANG_PATH="$CONDA_PREFIX/lib"
+          export BINDGEN_EXTRA_CLANG_ARGS="-I$CONDA_PREFIX/include"
+          export LD_LIBRARY_PATH="$CONDA_PREFIX/lib"
+          cargo test --manifest-path RUST/Cargo.toml --locked --no-fail-fast \
+            -p concat-media -p concat-export -p concat-host -p concat-speech
+
   # APK: only on pushes to main and manual runs, not on pull requests.
   apk:
-    needs: rust
+    needs: [rust, engine-tests]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
