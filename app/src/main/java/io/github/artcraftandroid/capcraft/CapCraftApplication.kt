@@ -25,6 +25,7 @@ class CapCraftApplication : Application() {
                 init(filesDir.absolutePath, cacheDir.absolutePath)
                 io.github.artcraftandroid.capcraft.core.SampleProjectBuilder.ensureInitialDemoProject()
                 engineLoaded = true
+                io.github.artcraftandroid.capcraft.core.ProjectCheck.runInBackground(cacheDir)
             }
         }
     }

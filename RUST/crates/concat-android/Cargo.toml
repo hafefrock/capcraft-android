@@ -8,6 +8,7 @@ license.workspace = true
 [lib]
 name = "concat_android"
 crate-type = ["cdylib", "rlib"]
+path = "src/root.rs"
 
 [dependencies]
 concat-core = { path = "../concat-core" }
